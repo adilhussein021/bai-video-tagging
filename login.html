@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <title>Login - BAI PRO</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Firebase SDK v8 -->
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
+
+    <style>
+        body {
+            background-color: #0b0f19;
+            color: #ffffff;
+            font-family: 'Inter', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+        .auth-card {
+            background: #111827;
+            border: 1px solid #2d3748;
+            border-radius: 14px;
+            padding: 36px;
+            width: 100%;
+            max-width: 380px;
+            text-align: center;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.6);
+            position: relative;
+        }
+        .auth-card h2 {
+            margin-top: 0;
+            margin-bottom: 8px;
+            font-size: 24px;
+            font-weight: 700;
+        }
+        .auth-card p {
+            color: #9ca3af;
+            font-size: 13px;
+            margin-bottom: 20px;
+        }
+        
+        .alert-box {
+            display: none;
+            padding: 12px;
+            border-radius: 8px;
+            font-size: 12px;
+            margin-bottom: 16px;
+            text-align: left;
+            line-height: 1.4;
+        }
+        .alert-box.error {
+            background: rgba(239, 68, 68, 0.15);
+            border: 1px solid rgba(239, 68, 68, 0.4);
+            color: #fca5a5;
+        }
+        .alert-box.success {
+            background: rgba(16, 185, 129, 0.15);
+            border: 1px solid rgba(16, 185, 129, 0.4);
+            color: #6ee7b7;
+        }
+        .alert-box.warning {
+            background: rgba(245, 158, 11, 0.15);
+            border: 1px solid rgba(245, 158, 11, 0.4);
+            color: #fcd34d;
+        }
+
+        .input-group {
+            position: relative;
+            margin-bottom: 16px;
+            width: 100%;
+        }
+
+        .input-dark {
+            width: 100%;
+            padding: 14px;
+            padding-right: 44px;
+            background: #1f2937;
+            border: 1px solid #374151;
+            color: white;
+            border-radius: 8px;
+            box-sizing: border-box;
+            font-size: 14px;
+            outline: none;
+            transition: 0.2s;
+        }
+        .input-dark:focus {
+            border-color: #3b82f6;
+        }
+
+        .toggle-password {
+            position: absolute;
+            right: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: none;
+            border: none;
+            color: #9ca3af;
+            cursor: pointer;
+            padding: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .toggle-password:hover {
+            color: #ffffff;
+        }
+        .toggle-password svg {
+            width: 18px;
+            height: 18px;
+            stroke: currentColor;
+            fill: none;
+            stroke-width: 2;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
+        .btn-primary {
+            width: 100%;
+            padding: 14px;
+            background: #3b82f6;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-weight: 700;
+            font-size: 15px;
+            cursor: pointer;
+            transition: all 0.2s;
+            margin-top: 4px;
+        }
+        .btn-primary:hover {
+            background: #2563eb;
+        }
+        .btn-primary:disabled {
+            background: #4b5563;
+            cursor: not-allowed;
+            opacity: 0.8;
+        }
+        .btn-pending {
+            background: #f59e0b !important;
+            color: #ffffff !important;
+        }
+
+        .toggle-text {
+            color: #9ca3af;
+            font-size: 13px;
+            margin-top: 20px;
+        }
+        .toggle-link {
+            color: #60a5fa;
+            cursor: pointer;
+            text-decoration: none;
+            font-weight: 600;
+        }
+        .toggle-link:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- KONTAINER LOGIN -->
+    <div id="loginContainer" class="auth-card">
+        <h2>BAI PRO</h2>
+        <p>Masuk ke ruang analisis taktik Anda</p>
+        
+        <div id="loginAlert" class="alert-box"></div>
+
+        <form id="loginForm">
+            <div class="input-group">
+                <input type="email" id="loginEmail" class="input-dark" placeholder="Alamat Email" required>
+            </div>
+            
+            <div class="input-group">
+                <input type="password" id="loginPassword" class="input-dark" placeholder="Password (Min. 6 Karakter)" required>
+                <button type="button" class="toggle-password" onclick="togglePassword('loginPassword', 'loginEyeSvg')" title="Lihat Password">
+                    <span id="loginEyeSvg">
+                        <svg viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+                    </span>
+                </button>
+            </div>
+            
+            <button type="submit" id="btnLogin" class="btn-primary">Masuk</button>
+        </form>
+        
+        <div class="toggle-text">
+            Belum punya akun? <span class="toggle-link" onclick="showRegister()">Daftar sekarang</span>
+        </div>
+    </div>
+
+    <!-- KONTAINER DAFTAR -->
+    <div id="registerContainer" class="auth-card" style="display: none;">
+        <h2>DAFTAR AKUN</h2>
+        <p>Pilih durasi akses dan buat akun Anda</p>
+        
+        <div id="regAlert" class="alert-box"></div>
+
+        <form id="registerForm">
+            <div class="input-group">
+                <input type="email" id="regEmail" class="input-dark" placeholder="Alamat Email" required>
+            </div>
+            
+            <div class="input-group">
+                <input type="password" id="regPassword" class="input-dark" placeholder="Password (Min. 6 Karakter)" required>
+                <button type="button" class="toggle-password" onclick="togglePassword('regPassword', 'regEyeSvg')" title="Lihat Password">
+                    <span id="regEyeSvg">
+                        <svg viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+                    </span>
+                </button>
+            </div>
+            
+            <div class="input-group">
+                <select id="regPlan" class="input-dark" required>
+                    <option value="Uji coba - 7 hari">Uji coba - 7 hari</option>
+                    <option value="Langganan 1 bulan ( Rp. 100.000 )" selected>Langganan 1 bulan ( Rp. 100.000 )</option>
+                    <option value="Langganan 6 bulan ( Rp. 550.000 )">Langganan 6 bulan ( Rp. 550.000 )</option>
+                    <option value="Langganan 12 bulan ( Rp. 1.000.000 )">Langganan 12 bulan ( Rp. 1.000.000 )</option>
+                </select>
+            </div>
+            
+            <button type="submit" id="btnRegister" class="btn-primary">Daftar</button>
+        </form>
+        
+        <div class="toggle-text">
+            Sudah punya akun? <span class="toggle-link" onclick="showLogin()">Masuk di sini</span>
+        </div>
+    </div>
+
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyAxm6fUvX0hzWwv0n-zPp-qmTXnQXm4EHg",
+            authDomain: "bai-pro-auth.firebaseapp.com",
+            projectId: "bai-pro-auth",
+            storageBucket: "bai-pro-auth.appspot.com",
+            messagingSenderId: "SENDER_ID",
+            appId: "APP_ID"
+        };
+
+        if (!firebase.apps.length) {
+            firebase.initializeApp(firebaseConfig);
+        }
+
+        const auth = firebase.auth();
+        const db = firebase.firestore();
+
+        const svgEyeOpen = `<svg viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>`;
+        const svgEyeOff = `<svg viewBox="0 0 24 24"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>`;
+
+        function togglePassword(inputId, svgContainerId) {
+            const input = document.getElementById(inputId);
+            const container = document.getElementById(svgContainerId);
+            if (input.type === 'password') {
+                input.type = 'text';
+                container.innerHTML = svgEyeOff;
+            } else {
+                input.type = 'password';
+                container.innerHTML = svgEyeOpen;
+            }
+        }
+
+        function showAlert(alertId, message, type = 'error') {
+            const box = document.getElementById(alertId);
+            if (!message) {
+                box.style.display = 'none';
+                return;
+            }
+            box.className = `alert-box ${type}`;
+            box.textContent = message;
+            box.style.display = 'block';
+        }
+
+        function showRegister() {
+            showAlert('loginAlert', '');
+            showAlert('regAlert', '');
+            document.getElementById('loginContainer').style.display = 'none';
+            document.getElementById('registerContainer').style.display = 'block';
+        }
+
+        function showLogin() {
+            showAlert('loginAlert', '');
+            showAlert('regAlert', '');
+            document.getElementById('registerContainer').style.display = 'none';
+            document.getElementById('loginContainer').style.display = 'block';
+        }
+
+        // Helper ID Perangkat Unik
+        function getOrCreateDeviceId() {
+            let deviceId = localStorage.getItem('bai_device_id');
+            if (!deviceId) {
+                deviceId = 'dev_' + Math.random().toString(36).substring(2) + Date.now().toString(36);
+                localStorage.setItem('bai_device_id', deviceId);
+            }
+            return deviceId;
+        }
+
+        // Form Pendaftaran
+        document.getElementById('registerForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const email = document.getElementById('regEmail').value.trim();
+            const password = document.getElementById('regPassword').value;
+            const plan = document.getElementById('regPlan').value;
+            const btn = document.getElementById('btnRegister');
+
+            showAlert('regAlert', '');
+            
+            if (!navigator.onLine) {
+                showAlert('regAlert', "Koneksi internet terputus. Pendaftaran membutuhkan koneksi online.", 'error');
+                return;
+            }
+
+            btn.disabled = true;
+            btn.textContent = "Memproses...";
+
+            try {
+                const userCredential = await auth.createUserWithEmailAndPassword(email, password);
+                const user = userCredential.user;
+
+                await db.collection('users').doc(user.uid).set({
+                    uid: user.uid,
+                    email: user.email,
+                    plan: plan,
+                    status: 'pending',
+                    registeredAt: firebase.firestore.FieldValue.serverTimestamp()
+                });
+
+                await auth.signOut();
+
+                btn.textContent = "Menunggu Konfirmasi (Pending)";
+                btn.classList.add('btn-pending');
+                
+                showAlert('regAlert', "Pendaftaran Berhasil! Akun Anda saat ini berstatus PENDING.", 'success');
+                document.getElementById('registerForm').reset();
+
+                setTimeout(() => {
+                    showLogin();
+                    showAlert('loginAlert', "Akun berhasil didaftarkan. Harap tunggu admin mengubah status Anda sebelum login.", 'success');
+                    btn.classList.remove('btn-pending');
+                    btn.disabled = false;
+                    btn.textContent = "Daftar";
+                }, 3500);
+
+            } catch (error) {
+                btn.disabled = false;
+                btn.textContent = "Daftar";
+                let errorMessage = error.message;
+                if (error.code === 'auth/email-already-in-use') errorMessage = "Email ini sudah terdaftar.";
+                showAlert('regAlert', "Gagal Mendaftar: " + errorMessage, 'error');
+            }
+        });
+
+        // Form Login dengan Pembatasan Sesi Tunggal
+        document.getElementById('loginForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const email = document.getElementById('loginEmail').value.trim();
+            const password = document.getElementById('loginPassword').value;
+            const btn = document.getElementById('btnLogin');
+
+            showAlert('loginAlert', '');
+            btn.disabled = true;
+            btn.textContent = "Memeriksa...";
+
+            const isAdmin = email.toLowerCase() === 'adilhussein021@gmail.com';
+            const currentDevice = getOrCreateDeviceId();
+
+            if (!navigator.onLine) {
+                const savedEmail = localStorage.getItem('offline_email');
+                const savedPass = localStorage.getItem('offline_pass');
+                const savedDevice = localStorage.getItem('bai_active_device');
+
+                if (!isAdmin && savedDevice && savedDevice !== currentDevice) {
+                    showAlert('loginAlert', "Sesi offline tidak valid untuk perangkat ini. Akun ini sedang aktif di perangkat lain.", 'error');
+                    btn.disabled = false;
+                    btn.textContent = "Masuk";
+                    return;
+                }
+
+                if (savedEmail === email && savedPass === btoa(password)) {
+                    localStorage.setItem('bai_pro_auth', 'true');
+                    localStorage.setItem('bai_pro_user', email);
+                    showAlert('loginAlert', "Memasuki Mode Offline...", 'warning');
+                    setTimeout(() => { window.location.href = 'index.html'; }, 500);
+                } else {
+                    showAlert('loginAlert', "Anda sedang offline. Email atau Password tidak cocok dengan login terakhir Anda.", 'error');
+                    btn.disabled = false;
+                    btn.textContent = "Masuk";
+                }
+                return; 
+            }
+
+            try {
+                const userCredential = await auth.signInWithEmailAndPassword(email, password);
+                const user = userCredential.user;
+
+                let isApproved = false;
+
+                if (isAdmin) {
+                    isApproved = true; 
+                } else {
+                    const userDoc = await db.collection('users').doc(user.uid).get();
+                    if (userDoc.exists && userDoc.data().status === 'approved') {
+                        isApproved = true;
+                    }
+                }
+
+                if (isApproved) {
+                    if (!isAdmin) {
+                        const sessionRef = db.collection('active_sessions').doc(user.uid);
+                        await sessionRef.set({
+                            deviceId: currentDevice,
+                            lastLogin: new Date().toISOString()
+                        });
+                        localStorage.setItem('bai_active_device', currentDevice);
+                    } else {
+                        localStorage.removeItem('bai_active_device');
+                    }
+
+                    localStorage.setItem('offline_email', email);
+                    localStorage.setItem('offline_pass', btoa(password)); 
+                    
+                    localStorage.setItem('bai_pro_auth', 'true');
+                    localStorage.setItem('bai_pro_user', email);
+                    window.location.href = 'index.html';
+                } else {
+                    showAlert('loginAlert', "Akses Ditolak: Akun Anda masih berstatus PENDING.", 'error');
+                    await auth.signOut();
+                }
+
+            } catch (error) {
+                if (error.code === 'auth/network-request-failed') {
+                    showAlert('loginAlert', "Koneksi terputus. Matikan Wi-Fi sepenuhnya untuk menggunakan mode Offline.", 'error');
+                } else {
+                    showAlert('loginAlert', "Login Gagal: Email atau Password salah.", 'error');
+                }
+            } finally {
+                btn.disabled = false;
+                btn.textContent = "Masuk";
+            }
+        });
+    </script>
+</body>
+</html>

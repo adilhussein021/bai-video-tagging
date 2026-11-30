@@ -1,0 +1,8 @@
+node_modules/
+dist/
+build/
+bin/
+*.dmg
+*.zip
+*.exe
+.DS_Store
